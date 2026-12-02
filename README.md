@@ -52,4 +52,4 @@ Solte um .mp4/.mkv em `Pipeline:InputFolder`. Os cortes saem em `Pipeline:Output
 ## Observações
 
 - Versões NuGet estão flutuantes (`1.*`, `9.*`) só para o scaffold. Fixe-as antes de distribuir.
-- Este código ainda não foi compilado; os grafos de filtro do FFmpeg (blur e crop) foram testados com ffmpeg 6.1.
+- Este código compila (build e 21 testes ok em 17/11); os grafos de filtro do FFmpeg (blur e crop) foram testados com ffmpeg 6.1.

@@ -12,7 +12,7 @@ hashtags) -> FFmpeg corta, converte pra 9:16, queima legenda -> publica/agenda n
 
 ## Status atual
 
-Esqueleto escrito (Core / Infrastructure / Worker), ainda **nunca compilado** — foi escrito num
+Esqueleto escrito (Core / Infrastructure / Worker), compila (build e 21 testes ok em 17/11) — foi escrito num
 ambiente sem acesso ao NuGet. Primeira tarefa: `dotnet restore` + `dotnet build` e corrigir o que
 aparecer.
 
