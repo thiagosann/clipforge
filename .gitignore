@@ -1,0 +1,37 @@
+# Build outputs
+bin/
+obj/
+**/bin/
+**/obj/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Modelos grandes (Whisper ggml, 1,6 GB) e saídas de vídeo
+models/*.bin
+output/
+renders/
+*.mp4
+*.mkv
+*.ass.tmp
+
+# Segredos locais (chaves de API nunca no repositório)
+appsettings.Development.json
+appsettings.Local.json
+*.secrets.json
+settings.json
+.env
+.env.*
+
+# Logs
+*.log
+logs/
+
+# Sistema
+.DS_Store
+Thumbs.db

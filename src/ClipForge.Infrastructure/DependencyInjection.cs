@@ -1,0 +1,66 @@
+using System.Net.Http.Headers;
+using ClipForge.Core.Abstractions;
+using ClipForge.Core.Pipeline;
+using ClipForge.Infrastructure.Ingestion;
+using ClipForge.Infrastructure.Intelligence;
+using ClipForge.Infrastructure.Transcription;
+using ClipForge.Infrastructure.Video;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
+
+namespace ClipForge.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddClipForge(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<PipelineOptions>().Bind(configuration.GetSection(PipelineOptions.SectionName)).ValidateOnStart();
+        services.AddOptions<WhisperOptions>().Bind(configuration.GetSection(WhisperOptions.SectionName));
+        services.AddOptions<FfmpegOptions>().Bind(configuration.GetSection(FfmpegOptions.SectionName));
+        services.AddOptions<ClaudeOptions>()
+            .Bind(configuration.GetSection(ClaudeOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart(); // fail fast at startup if the user has not configured their API key
+
+        // Core
+        services.AddSingleton<ISubtitleBuilder>(_ => new SubtitleBuilder(maxWordsPerCue: 3));
+        services.AddSingleton<IClipPipeline, ClipPipeline>();
+
+        // Ingestion / media
+        services.AddSingleton<IIngestionSource, FolderIngestionSource>();
+        services.AddSingleton<FfmpegRunner>();
+        services.AddSingleton<IMediaProbe, FfprobeMediaProbe>();
+        services.AddSingleton<IAudioExtractor, FfmpegAudioExtractor>();
+        services.AddSingleton<IVideoRenderer, FfmpegVideoRenderer>();
+
+        // Transcription (singleton: keeps the model loaded in VRAM)
+        services.AddSingleton<ITranscriptionService, WhisperTranscriptionService>();
+
+        // Intelligence: typed HttpClient with retries (429/5xx/529 + Retry-After), circuit breaker and timeouts.
+        services.AddHttpClient<IHighlightAnalyzer, ClaudeHighlightAnalyzer>((sp, client) =>
+            {
+                var claude = sp.GetRequiredService<IOptions<ClaudeOptions>>().Value;
+                client.BaseAddress = new Uri(claude.BaseUrl);
+                client.DefaultRequestHeaders.Add("x-api-key", claude.ApiKey);
+                client.DefaultRequestHeaders.Add("anthropic-version", "2023-06-01");
+                client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+                client.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns timeouts
+            })
+            .AddStandardResilienceHandler(o =>
+            {
+                // Defaults (10 s per attempt) are far too short for an LLM reading a long transcript.
+                o.AttemptTimeout.Timeout = TimeSpan.FromMinutes(4);
+                o.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(12);
+                o.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(8); // must be >= 2x attempt timeout
+                o.Retry.MaxRetryAttempts = 4;
+                o.Retry.UseJitter = true;
+                o.Retry.Delay = TimeSpan.FromSeconds(3);
+            });
+
+        // Distribution: register one IVideoPublisher per platform here (YouTube first; TikTok after app audit).
+
+        return services;
+    }
+}
