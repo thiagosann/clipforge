@@ -73,3 +73,5 @@ aparecer.
   previsto, mudar o layout de pastas do `.sln`, deletar qualquer coisa, ou qualquer coisa que
   mexa com custo (ex. mudar o modelo da Claude API pra um mais caro).
 - Indica domínio .NET 9 / arquiteturas limpas — pode ser direto, não precisa de explicação básica.
+
+@../bravo-contexto/CLAUDE.md
