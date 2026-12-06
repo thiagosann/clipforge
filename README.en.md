@@ -69,3 +69,17 @@ Set the model path in `Whisper:ModelPath` (see `appsettings.json`).
 ## License
 
 To be defined.
+
+## Podcast profile
+
+For long conversations (1 h or more) set `CLIPFORGE_PROFILE=podcast`. It loads `appsettings.podcast.json` on top of the defaults:
+up to 8 clips of 25-60 s, at least 45 s apart and spread over the episode, chosen with a podcast-specific editorial brief
+(complete ideas, a hook that works without context, no intro, sponsor reads or sign-off).
+
+```
+set CLIPFORGE_PROFILE=podcast
+dotnet run --project src/ClipForge.Worker
+```
+
+Next to the clips, each episode gets `PUBLICAR.md` (title, caption and hashtags to copy and paste), `clips.json` and
+`transcricao.txt` (what the model saw). Posting is manual until the publishers are done.

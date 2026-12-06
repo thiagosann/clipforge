@@ -61,6 +61,7 @@ public sealed class WhisperTranscriptionService : ITranscriptionService, IDispos
 
             var segments = new List<TranscriptSegment>();
             string language = _options.Language;
+            var nextProgressLog = TimeSpan.FromMinutes(5); // a 1 h episode takes minutes: show it is alive
 
             await foreach (var result in processor.ProcessAsync(audio, cancellationToken))
             {
@@ -69,6 +70,12 @@ public sealed class WhisperTranscriptionService : ITranscriptionService, IDispos
 
                 language = result.Language ?? language;
                 segments.Add(new TranscriptSegment(segments.Count, result.Start, result.End, text));
+
+                if (result.End >= nextProgressLog)
+                {
+                    _logger.LogInformation("Transcribed up to {Minutes:F0} min ({Count} segments so far)", result.End.TotalMinutes, segments.Count);
+                    nextProgressLog = result.End + TimeSpan.FromMinutes(5);
+                }
             }
 
             // 16 kHz * 16-bit mono = 32,000 bytes per second (minus the 44-byte WAV header).

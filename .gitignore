@@ -19,6 +19,10 @@ renders/
 *.mp4
 *.mkv
 *.ass.tmp
+# Arquivos gerados por episódio (transcrição pode conter dado de terceiros)
+transcricao.txt
+PUBLICAR.md
+clips.json
 
 # Segredos locais (chaves de API nunca no repositório)
 appsettings.Development.json

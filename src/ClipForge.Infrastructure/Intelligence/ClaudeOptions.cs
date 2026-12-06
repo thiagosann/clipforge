@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ClipForge.Core.Models;
 
 namespace ClipForge.Infrastructure.Intelligence;
 
@@ -26,4 +27,11 @@ public sealed class ClaudeOptions
 
     [Range(5, 180)]
     public int MaxClipSeconds { get; set; } = 60;
+
+    /// <summary>Which kind of recording is being cut. Selects the editorial brief sent to the model.</summary>
+    public ContentProfile Profile { get; set; } = ContentProfile.Gameplay;
+
+    /// <summary>Minimum silence, in seconds, between two chosen clips. 0 = clips only may not overlap. Podcasts use ~45 so the clips do not all come from the same stretch.</summary>
+    [Range(0, 600)]
+    public int MinGapSeconds { get; set; }
 }

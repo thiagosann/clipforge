@@ -72,6 +72,12 @@ public sealed class ClipPipeline(
                 logger.LogInformation("Rendered clip #{Rank} with {Encoder} -> {Path}", highlight.Rank, result.EncoderUsed, result.OutputPath);
             }
 
+            var manifestItems = rendered
+                .Select(r => new ClipManifestItem(r.Highlight, Path.GetFileName(r.Result.OutputPath), r.Result.FileSizeBytes))
+                .ToList();
+            await ClipManifest.WriteAsync(outputDir, Path.GetFileName(sourcePath), transcript, analysis.ModelId, manifestItems, cancellationToken);
+            logger.LogInformation("Wrote PUBLICAR.md, clips.json and transcricao.txt to {Dir}", outputDir);
+
             if (_options.AutoPublish)
             {
                 job.Stage = JobStage.Publishing;
