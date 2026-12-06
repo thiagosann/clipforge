@@ -86,7 +86,7 @@ Next to the clips, each episode gets `PUBLICAR.md` (title, caption and hashtags 
 
 ### Without API credit
 
-`CLIPFORGE_PROFILE=podcast,cli` (or `.\scripts\podcast.ps1 <video>`; `.\scriptsigiar-podcast.ps1` to watch the inbox) runs the Claude Code CLI (`claude -p`) on your own logged-in subscription to pick the clips, fully automatic. Personal use only; a multi-user product must use the API.
+`CLIPFORGE_PROFILE=podcast,cli` (or `.\scripts\podcast.ps1 <video>`; `.\scriptsvigiar-podcast.ps1` to watch the inbox) runs the Claude Code CLI (`claude -p`) on your own logged-in subscription to pick the clips, fully automatic. Personal use only; a multi-user product must use the API.
 
 #### Manual mode (browser)
 
