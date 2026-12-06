@@ -1,16 +1,20 @@
 ﻿<#
 .SYNOPSIS
-  Podcast -> cortes verticais, sem credito de API: o Claude do navegador escolhe os cortes.
+  Podcast -> cortes verticais, sem credito de API.
 .DESCRIPTION
-  1a vez (sem highlights.json): transcreve na GPU, grava o PROMPT-PARA-CLAUDE.md, copia para a area de
-  transferencia e abre o claude.ai. Cole la, copie a resposta (JSON) e salve como highlights.json na pasta indicada.
-  2a vez (com highlights.json): valida os cortes e renderiza 9:16 com legenda, mais PUBLICAR.md.
+  Padrao (automatico): transcreve na GPU, pede ao Claude Code (seu plano Max, via 'claude -p') para escolher os
+  cortes, valida e renderiza 9:16 com legenda, mais PUBLICAR.md. Uma rodada so, sem copiar nem colar nada.
+  Com -Manual: 1a vez grava o PROMPT-PARA-CLAUDE.md, copia e abre o claude.ai; cole la, salve a resposta como
+  highlights.json e rode de novo (2a vez renderiza).
 .EXAMPLE
   .\scripts\podcast.ps1 "C:\ClipForge\Inbox\episodio.mp4"
+.EXAMPLE
+  .\scripts\podcast.ps1 "C:\ClipForge\Inbox\episodio.mp4" -Manual
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Video,
-    [string]$OutputFolder = 'C:\ClipForge\Output'
+    [string]$OutputFolder = 'C:\ClipForge\Output',
+    [switch]$Manual
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,13 +27,13 @@ $prompt = Join-Path $pasta 'PROMPT-PARA-CLAUDE.md'
 # A GPU de 6 GB e disputada: modelos do Ollama carregados deixam a Whisper sem memoria.
 try { (ollama ps 2>$null | Select-Object -Skip 1) | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ } | ForEach-Object { ollama stop $_ | Out-Null } } catch { }
 
-$env:CLIPFORGE_PROFILE = 'podcast,manual'
+$env:CLIPFORGE_PROFILE = if ($Manual) { 'podcast,manual' } else { 'podcast,cli' }
 $env:CLIPFORGE_Pipeline__OutputFolder = $OutputFolder
 Push-Location $root
 try { dotnet run -c Release --project src/ClipForge.Worker -- --once $Video } finally { Pop-Location }
 $codigo = $LASTEXITCODE
 
-if ($codigo -eq 0 -and (Test-Path $prompt) -and -not (Test-Path $highlights)) {
+if ($Manual -and $codigo -eq 0 -and (Test-Path $prompt) -and -not (Test-Path $highlights)) {
     Get-Content -Raw -Encoding UTF8 $prompt | Set-Clipboard
     Start-Process 'https://claude.ai/new'
     Write-Host ''
@@ -43,5 +47,9 @@ elseif ($codigo -eq 0) {
     Write-Host ''
     Write-Host "Cortes e PUBLICAR.md em: $pasta" -ForegroundColor Green
     Start-Process explorer.exe $pasta
+}
+if ($codigo -ne 0 -and -not $Manual) {
+    Write-Host ''
+    Write-Host 'Falhou. Se foi o claude (login ou limite do plano), rode com -Manual para escolher os cortes no navegador.' -ForegroundColor Yellow
 }
 exit $codigo

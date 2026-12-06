@@ -31,7 +31,7 @@ public sealed class ManualHighlightAnalyzer(
         if (!File.Exists(highlightsPath))
         {
             var promptPath = Path.Combine(outputDirectory, PromptFileName);
-            await File.WriteAllTextAsync(promptPath, BuildPromptDocument(transcript, highlightCount), new UTF8Encoding(false), cancellationToken);
+            await File.WriteAllTextAsync(promptPath, BuildPromptDocument(_options, transcript, highlightCount), new UTF8Encoding(false), cancellationToken);
 
             throw new AwaitingHighlightsException(
                 $"Transcript ready. Open {promptPath}, send it to Claude in the browser, save the JSON answer as {highlightsPath} and run again.");
@@ -70,13 +70,13 @@ public sealed class ManualHighlightAnalyzer(
         }
     }
 
-    private string BuildPromptDocument(Transcript transcript, int highlightCount)
+    internal static string BuildPromptDocument(ClaudeOptions options, Transcript transcript, int highlightCount)
     {
         var sb = new StringBuilder();
         sb.AppendLine("Siga as instruções abaixo sobre a transcrição que vem depois delas. A resposta deve ser SOMENTE o JSON do formato indicado, sem texto antes nem depois.");
         sb.AppendLine();
         sb.AppendLine("<instructions>");
-        sb.AppendLine(HighlightPrompts.BuildSystemPrompt(_options, highlightCount));
+        sb.AppendLine(HighlightPrompts.BuildSystemPrompt(options, highlightCount));
         sb.AppendLine("</instructions>");
         sb.AppendLine();
         sb.AppendLine("Formato exato da resposta (um objeto JSON; start_seconds e end_seconds em segundos desde o início do vídeo):");

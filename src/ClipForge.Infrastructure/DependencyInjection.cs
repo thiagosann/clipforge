@@ -20,9 +20,10 @@ public static class DependencyInjection
         services.AddOptions<PipelineOptions>().Bind(configuration.GetSection(PipelineOptions.SectionName)).ValidateOnStart();
         services.AddOptions<WhisperOptions>().Bind(configuration.GetSection(WhisperOptions.SectionName));
         services.AddOptions<FfmpegOptions>().Bind(configuration.GetSection(FfmpegOptions.SectionName));
-        var manualAnalysis = configuration.GetValue<AnalysisMode>($"{PipelineOptions.SectionName}:{nameof(PipelineOptions.AnalysisMode)}") == AnalysisMode.Manual;
+        var mode = configuration.GetValue<AnalysisMode>($"{PipelineOptions.SectionName}:{nameof(PipelineOptions.AnalysisMode)}");
+        var noApiKey = mode is AnalysisMode.Manual or AnalysisMode.ClaudeCli;
         var claudeOptions = services.AddOptions<ClaudeOptions>().Bind(configuration.GetSection(ClaudeOptions.SectionName));
-        if (!manualAnalysis)
+        if (!noApiKey)
             claudeOptions.ValidateDataAnnotations().ValidateOnStart(); // fail fast at startup if the user has not configured their API key
 
         // Core
@@ -39,10 +40,14 @@ public static class DependencyInjection
         // Transcription (singleton: keeps the model loaded in VRAM)
         services.AddSingleton<ITranscriptionService, WhisperTranscriptionService>();
 
-        // Intelligence: the API (typed HttpClient with retries, breaker and timeouts) or the manual browser flow (no key, no credit).
-        if (manualAnalysis)
+        // Intelligence: the API (typed HttpClient with retries, breaker and timeouts) the Claude Code CLI on the person's own subscription, or the manual browser flow (no key, no credit).
+        if (mode == AnalysisMode.Manual)
         {
             services.AddSingleton<IHighlightAnalyzer, ManualHighlightAnalyzer>();
+        }
+        else if (mode == AnalysisMode.ClaudeCli)
+        {
+            services.AddSingleton<IHighlightAnalyzer, ClaudeCliHighlightAnalyzer>();
         }
         else
         {

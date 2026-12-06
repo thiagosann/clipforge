@@ -34,4 +34,14 @@ public sealed class ClaudeOptions
     /// <summary>Minimum silence, in seconds, between two chosen clips. 0 = clips only may not overlap. Podcasts use ~45 so the clips do not all come from the same stretch.</summary>
     [Range(0, 600)]
     public int MinGapSeconds { get; set; }
+
+    /// <summary>ClaudeCli mode: the executable to run (a name on PATH or a full path).</summary>
+    public string CliExecutable { get; set; } = "claude";
+
+    /// <summary>ClaudeCli mode: model alias or id passed to --model. Empty = the default model of the person's plan.</summary>
+    public string CliModel { get; set; } = "";
+
+    /// <summary>ClaudeCli mode: give up on one attempt after this many minutes.</summary>
+    [Range(1, 60)]
+    public int CliTimeoutMinutes { get; set; } = 15;
 }
