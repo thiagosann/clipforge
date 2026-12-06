@@ -7,7 +7,7 @@ O Claude Code (seu plano Max, via `claude -p`) escolhe os cortes. O resto é loc
 **Opção 1: vigiar a pasta.** Deixe rodando e jogue o vídeo em `C:\ClipForge\Inbox`:
 
 ```
-.\scriptsigiar-podcast.ps1
+.\scripts\vigiar-podcast.ps1
 ```
 
 **Opção 2: um vídeo por vez:**
