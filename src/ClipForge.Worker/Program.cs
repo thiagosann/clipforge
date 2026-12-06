@@ -1,3 +1,5 @@
+using ClipForge.Core.Models;
+using ClipForge.Core.Pipeline;
 using ClipForge.Infrastructure;
 using ClipForge.Worker;
 
@@ -10,14 +12,28 @@ builder.Configuration.AddJsonFile(
     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ClipForge", "settings.json"),
     optional: true, reloadOnChange: false);
 
-// Content profile: CLIPFORGE_PROFILE=podcast loads appsettings.podcast.json on top of the defaults (more clips,
-// podcast editorial brief). Contains no secrets, so it can be versioned. Unset = gameplay defaults.
-var profile = Environment.GetEnvironmentVariable("CLIPFORGE_PROFILE");
-if (!string.IsNullOrWhiteSpace(profile))
-    builder.Configuration.AddJsonFile($"appsettings.{profile.Trim().ToLowerInvariant()}.json", optional: false, reloadOnChange: false);
+// Content profiles: CLIPFORGE_PROFILE=podcast loads appsettings.podcast.json on top of the defaults (more clips,
+// podcast editorial brief). Several can be chained: "podcast,manual" (manual = Claude in the browser picks the clips,
+// no API key or credit). They contain no secrets, so they can be versioned. Unset = gameplay defaults.
+var profiles = (Environment.GetEnvironmentVariable("CLIPFORGE_PROFILE") ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+foreach (var profile in profiles)
+    builder.Configuration.AddJsonFile($"appsettings.{profile.ToLowerInvariant()}.json", optional: false, reloadOnChange: false);
 
-builder.Services.AddWindowsService(o => o.ServiceName = "ClipForge");
+// One-shot mode: `--once <video>` runs a single file through the pipeline and exits (used by the manual flow,
+// which needs a second run after highlights.json is saved). Without it the worker watches the input folder.
+var once = builder.Configuration["once"];
+
 builder.Services.AddClipForge(builder.Configuration);
-builder.Services.AddHostedService<PipelineWorker>();
+if (once is null)
+{
+    builder.Services.AddWindowsService(o => o.ServiceName = "ClipForge");
+    builder.Services.AddHostedService<PipelineWorker>();
+    await builder.Build().RunAsync();
+    return 0;
+}
 
-await builder.Build().RunAsync();
+using var host = builder.Build();
+var job = await host.Services.GetRequiredService<IClipPipeline>().RunAsync(Path.GetFullPath(once), CancellationToken.None);
+Console.WriteLine($"{job.Stage}: {job.RenderedClips.Count} clip(s){(job.Error is null ? "" : " - " + job.Error)}");
+return job.Stage is JobStage.Completed or JobStage.AwaitingHighlights ? 0 : 1;

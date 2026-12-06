@@ -83,3 +83,9 @@ dotnet run --project src/ClipForge.Worker
 
 Next to the clips, each episode gets `PUBLICAR.md` (title, caption and hashtags to copy and paste), `clips.json` and
 `transcricao.txt` (what the model saw). Posting is manual until the publishers are done.
+
+### Without API credit (manual mode)
+
+`CLIPFORGE_PROFILE=podcast,manual` (or `.\scripts\podcast.ps1 <video>`) makes the pipeline transcribe, write a ready-to-paste
+`PROMPT-PARA-CLAUDE.md`, and pause. Paste it into Claude in the browser, save the JSON answer as `highlights.json`, run again:
+the clips are validated with the same rules as the API flow, then rendered. See `PODCAST.md`.

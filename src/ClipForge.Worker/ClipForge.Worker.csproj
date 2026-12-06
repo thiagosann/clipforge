@@ -12,6 +12,7 @@
   <ItemGroup>
     <!-- Content profiles (CLIPFORGE_PROFILE=podcast). No secrets in these files. -->
     <Content Update="appsettings.podcast.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="appsettings.manual.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

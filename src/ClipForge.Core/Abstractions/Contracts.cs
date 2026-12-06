@@ -19,10 +19,13 @@ public interface ITranscriptionService
     Task<Transcript> TranscribeAsync(string audioPath, CancellationToken cancellationToken);
 }
 
-/// <summary>Selects the best moments of a transcript. Implemented by the Claude API client.</summary>
+/// <summary>
+/// Selects the best moments of a transcript. Implemented by the Claude API client, or by the manual flow where a
+/// person asks a chat (e.g. Claude in the browser) and drops the answer in <paramref name="outputDirectory"/>.
+/// </summary>
 public interface IHighlightAnalyzer
 {
-    Task<HighlightAnalysis> AnalyzeAsync(Transcript transcript, int highlightCount, CancellationToken cancellationToken);
+    Task<HighlightAnalysis> AnalyzeAsync(Transcript transcript, int highlightCount, string outputDirectory, CancellationToken cancellationToken);
 }
 
 public interface IMediaProbe
@@ -54,3 +57,6 @@ public interface IVideoPublisher
 
 /// <summary>Domain exception for failures that should not be retried (bad input, invalid model output, etc.).</summary>
 public class PipelineException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>Not a failure: the manual flow needs a person to supply <c>highlights.json</c> before rendering can continue.</summary>
+public sealed class AwaitingHighlightsException(string message) : PipelineException(message);

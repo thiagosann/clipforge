@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using ClipForge.Core.Abstractions;
+using ClipForge.Core.Models;
 using ClipForge.Core.Pipeline;
 using ClipForge.Infrastructure.Ingestion;
 using ClipForge.Infrastructure.Intelligence;
@@ -19,10 +20,10 @@ public static class DependencyInjection
         services.AddOptions<PipelineOptions>().Bind(configuration.GetSection(PipelineOptions.SectionName)).ValidateOnStart();
         services.AddOptions<WhisperOptions>().Bind(configuration.GetSection(WhisperOptions.SectionName));
         services.AddOptions<FfmpegOptions>().Bind(configuration.GetSection(FfmpegOptions.SectionName));
-        services.AddOptions<ClaudeOptions>()
-            .Bind(configuration.GetSection(ClaudeOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart(); // fail fast at startup if the user has not configured their API key
+        var manualAnalysis = configuration.GetValue<AnalysisMode>($"{PipelineOptions.SectionName}:{nameof(PipelineOptions.AnalysisMode)}") == AnalysisMode.Manual;
+        var claudeOptions = services.AddOptions<ClaudeOptions>().Bind(configuration.GetSection(ClaudeOptions.SectionName));
+        if (!manualAnalysis)
+            claudeOptions.ValidateDataAnnotations().ValidateOnStart(); // fail fast at startup if the user has not configured their API key
 
         // Core
         services.AddSingleton<ISubtitleBuilder>(_ => new SubtitleBuilder(maxWordsPerCue: 3));
@@ -38,8 +39,14 @@ public static class DependencyInjection
         // Transcription (singleton: keeps the model loaded in VRAM)
         services.AddSingleton<ITranscriptionService, WhisperTranscriptionService>();
 
-        // Intelligence: typed HttpClient with retries (429/5xx/529 + Retry-After), circuit breaker and timeouts.
-        services.AddHttpClient<IHighlightAnalyzer, ClaudeHighlightAnalyzer>((sp, client) =>
+        // Intelligence: the API (typed HttpClient with retries, breaker and timeouts) or the manual browser flow (no key, no credit).
+        if (manualAnalysis)
+        {
+            services.AddSingleton<IHighlightAnalyzer, ManualHighlightAnalyzer>();
+        }
+        else
+        {
+            services.AddHttpClient<IHighlightAnalyzer, ClaudeHighlightAnalyzer>((sp, client) =>
             {
                 var claude = sp.GetRequiredService<IOptions<ClaudeOptions>>().Value;
                 client.BaseAddress = new Uri(claude.BaseUrl);
@@ -58,6 +65,7 @@ public static class DependencyInjection
                 o.Retry.UseJitter = true;
                 o.Retry.Delay = TimeSpan.FromSeconds(3);
             });
+        }
 
         // Distribution: register one IVideoPublisher per platform here (YouTube first; TikTok after app audit).
 

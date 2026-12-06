@@ -12,6 +12,9 @@ public sealed class PipelineOptions
     public VerticalLayout Layout { get; set; } = VerticalLayout.BlurredBackground;
     public bool AutoPublish { get; set; }
 
+    /// <summary>Api: the Claude API picks the clips. Manual: write PROMPT-PARA-CLAUDE.md and read highlights.json (no API credit needed).</summary>
+    public AnalysisMode AnalysisMode { get; set; } = AnalysisMode.Api;
+
     /// <summary>How many source videos are processed in parallel. GPU-bound: keep at 1 unless you have VRAM to spare.</summary>
     public int MaxConcurrentJobs { get; set; } = 1;
 }

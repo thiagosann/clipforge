@@ -34,24 +34,35 @@ public sealed class ClipPipeline(
         string? audioPath = null;
         try
         {
-            job.Stage = JobStage.ExtractingAudio;
-            audioPath = await audioExtractor.ExtractSpeechTrackAsync(sourcePath, cancellationToken);
+            var outputDir = Path.Combine(_options.OutputFolder, Path.GetFileNameWithoutExtension(sourcePath));
+            Directory.CreateDirectory(outputDir);
 
-            job.Stage = JobStage.Transcribing;
-            var transcript = await transcriptionService.TranscribeAsync(audioPath, cancellationToken);
-            logger.LogInformation("Transcribed {Count} segments ({Language})", transcript.Segments.Count, transcript.Language);
+            var transcript = await TranscriptStore.TryLoadAsync(outputDir, sourcePath, cancellationToken);
+            if (transcript is not null)
+            {
+                logger.LogInformation("Reusing the saved transcript ({Count} segments)", transcript.Segments.Count);
+            }
+            else
+            {
+                job.Stage = JobStage.ExtractingAudio;
+                audioPath = await audioExtractor.ExtractSpeechTrackAsync(sourcePath, cancellationToken);
 
-            if (transcript.IsEmpty)
-                throw new PipelineException("No speech detected. Highlight selection needs commentary or dialogue in the audio.");
+                job.Stage = JobStage.Transcribing;
+                transcript = await transcriptionService.TranscribeAsync(audioPath, cancellationToken);
+                logger.LogInformation("Transcribed {Count} segments ({Language})", transcript.Segments.Count, transcript.Language);
+
+                if (transcript.IsEmpty)
+                    throw new PipelineException("No speech detected. Highlight selection needs commentary or dialogue in the audio.");
+
+                await TranscriptStore.SaveAsync(outputDir, transcript, cancellationToken);
+            }
 
             job.Stage = JobStage.Analyzing;
-            var analysis = await highlightAnalyzer.AnalyzeAsync(transcript, _options.HighlightCount, cancellationToken);
+            var analysis = await highlightAnalyzer.AnalyzeAsync(transcript, _options.HighlightCount, outputDir, cancellationToken);
             logger.LogInformation("Model {Model} selected {Count} highlights ({In} in / {Out} out tokens)",
                 analysis.ModelId, analysis.Highlights.Count, analysis.InputTokens, analysis.OutputTokens);
 
             job.Stage = JobStage.Rendering;
-            var outputDir = Path.Combine(_options.OutputFolder, Path.GetFileNameWithoutExtension(sourcePath));
-            Directory.CreateDirectory(outputDir);
 
             var rendered = new List<(Highlight Highlight, RenderResult Result)>();
             foreach (var highlight in analysis.Highlights)
@@ -102,6 +113,13 @@ public sealed class ClipPipeline(
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (AwaitingHighlightsException ex)
+        {
+            // Expected pause of the manual flow, not an error.
+            job.Stage = JobStage.AwaitingHighlights;
+            job.Error = ex.Message;
+            logger.LogInformation("{Message}", ex.Message);
         }
         catch (Exception ex)
         {

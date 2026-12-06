@@ -9,6 +9,9 @@ public enum JobStage
     Rendering,
     Publishing,
     Completed,
+
+    /// <summary>Manual mode: transcript and prompt are ready, waiting for highlights.json.</summary>
+    AwaitingHighlights,
     Failed
 }
 
