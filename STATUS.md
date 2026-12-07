@@ -1,11 +1,11 @@
 ---
 projeto: CLIPFORGE
 tipo: status
-atualizado: 2026-12-06
+atualizado: 2026-12-07
 ---
 # Status: ClipForge (modo podcast automático pelo plano Max pronto; falta o episódio real)
 
-- Repositório público `thiagosann/clipforge` (main em `8644202`, MIT). Branch `podcast-mode`: só local, commitada, sem push.
+- Repositório público `thiagosann/clipforge` (main em `8644202`, MIT). Branch `podcast-mode` enviada ao GitHub em 07/12, sem PR nem merge.
 - **Modo podcast** (`CLIPFORGE_PROFILE=podcast`): até 8 cortes de 25 a 60 s, 45 s entre eles, prompt de conversa longa, `PUBLICAR.md` + `clips.json` + `transcricao.txt` por episódio.
 - **Modo automático sem API (`podcast,cli`, 06/12):** o Worker chama `claude -p` (login do plano Max) para escolher os cortes. `scripts/vigiar-podcast.ps1` vigia o Inbox; `scripts/podcast.ps1 <video>` faz um vídeo. Testado ponta a ponta (episódio sintético, 87 s, 2 cortes). Só para uso pessoal; produto para terceiros usa a API.
 - **Modo manual** (plano B, `podcast.ps1 -Manual`) (`podcast,manual`, script `scripts/podcast.ps1`): sem crédito de API. Transcreve, gera `PROMPT-PARA-CLAUDE.md`, o Claude do navegador responde, `highlights.json` volta e o Worker renderiza. Guia em `PODCAST.md`. Testado de ponta a ponta com episódio sintético.
