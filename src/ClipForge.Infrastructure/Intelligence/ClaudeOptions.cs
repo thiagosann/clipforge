@@ -35,6 +35,13 @@ public sealed class ClaudeOptions
     [Range(0, 600)]
     public int MinGapSeconds { get; set; }
 
+    /// <summary>
+    /// Brazilian legal-advertising rules (OAB, Provimento 205/2021) for titles, captions and hooks: inform, never
+    /// promise results, no prices, never expose a client, and flag unsourced legal claims with [A CONFIRMAR].
+    /// Turned on by the "oab" profile.
+    /// </summary>
+    public bool LegalAdvertisingRules { get; set; }
+
     /// <summary>ClaudeCli mode: the executable to run (a name on PATH or a full path).</summary>
     public string CliExecutable { get; set; } = "claude";
 

@@ -14,6 +14,7 @@
     <Content Update="appsettings.podcast.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Update="appsettings.manual.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Update="appsettings.cli.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="appsettings.oab.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

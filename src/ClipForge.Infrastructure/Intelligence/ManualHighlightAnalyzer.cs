@@ -91,7 +91,8 @@ public sealed class ManualHighlightAnalyzer(
                   "caption": "1 a 3 frases curtas com chamada para ação.",
                   "hashtags": ["negocios", "empreender", "podcast"],
                   "reason": "Por que esse trecho funciona (nota interna).",
-                  "virality_score": 9
+                  "virality_score": 9,
+                  "hook": "A primeira frase do corte, como foi falada."
                 }
               ]
             }

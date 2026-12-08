@@ -56,7 +56,8 @@ public sealed record HighlightDto(
     [property: JsonPropertyName("caption")] string Caption,
     [property: JsonPropertyName("hashtags")] IReadOnlyList<string> Hashtags,
     [property: JsonPropertyName("reason")] string Reason,
-    [property: JsonPropertyName("virality_score")] int ViralityScore);
+    [property: JsonPropertyName("virality_score")] int ViralityScore,
+    [property: JsonPropertyName("hook")] string? Hook = null);
 
 internal static class HighlightSchema
 {
@@ -77,9 +78,10 @@ internal static class HighlightSchema
               "caption":        { "type": "string",  "description": "Post description/caption, 1-3 short sentences with a call to action." },
               "hashtags":       { "type": "array", "items": { "type": "string" }, "description": "5-8 hashtags without the # symbol." },
               "reason":         { "type": "string",  "description": "Why this moment works as a short (internal note, not published)." },
-              "virality_score": { "type": "integer", "description": "1 to 10." }
+              "virality_score": { "type": "integer", "description": "1 to 10." },
+              "hook":           { "type": "string",  "description": "The opening sentence of the clip, quoted as spoken, that grabs attention in the first seconds." }
             },
-            "required": ["start_seconds", "end_seconds", "title", "caption", "hashtags", "reason", "virality_score"],
+            "required": ["start_seconds", "end_seconds", "title", "caption", "hashtags", "reason", "virality_score", "hook"],
             "additionalProperties": false
           }
         }

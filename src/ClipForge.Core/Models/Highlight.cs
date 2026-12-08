@@ -12,6 +12,9 @@ public sealed record Highlight
     public required string Reason { get; init; }
     public required int ViralityScore { get; init; }
 
+    /// <summary>The opening line that hooks the viewer, as spoken in the clip. Empty when the model did not give one.</summary>
+    public string Hook { get; init; } = "";
+
     public TimeSpan Duration => EndTime - StartTime;
 }
 

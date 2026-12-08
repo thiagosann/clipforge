@@ -67,6 +67,7 @@ internal sealed class HighlightValidator(ClaudeOptions _options, ILogger logger)
                     .Take(10)
                     .ToList(),
                 Reason = item.Reason.Trim(),
+                Hook = item.Hook?.Trim() ?? "",
                 ViralityScore = Math.Clamp(item.ViralityScore, 1, 10)
             });
 

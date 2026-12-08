@@ -7,8 +7,27 @@ namespace ClipForge.Infrastructure.Intelligence;
 /// <summary>The editorial brief and the transcript message, shared by the API client and the manual (chat) flow.</summary>
 internal static class HighlightPrompts
 {
-    public static string BuildSystemPrompt(ClaudeOptions _options, int highlightCount) =>
-        _options.Profile == ContentProfile.Podcast ? BuildPodcastPrompt(_options, highlightCount) : BuildGameplayPrompt(_options, highlightCount);
+    public static string BuildSystemPrompt(ClaudeOptions _options, int highlightCount)
+    {
+        var brief = _options.Profile == ContentProfile.Podcast ? BuildPodcastPrompt(_options, highlightCount) : BuildGameplayPrompt(_options, highlightCount);
+        return _options.LegalAdvertisingRules ? brief + "\n\n" + LegalAdvertisingRules : brief;
+    }
+
+    /// <summary>Marker the model must put on any legal statement it cannot back with a source. The approver resolves it.</summary>
+    public const string ToConfirmMarker = "[A CONFIRMAR]";
+
+    internal const string LegalAdvertisingRules = $"""
+        Legal-advertising rules (Brazil, OAB Provimento 205/2021). The speaker is a lawyer and every title, hook and
+        caption you write is the lawyer's own publicity. Follow these rules strictly:
+        - Inform and educate only. Never promise or suggest a result ("you will win", "guaranteed", "100%").
+        - No prices, fees, discounts, free-consultation offers or any other commercial solicitation.
+        - Never name, describe or make identifiable any client or case. If a clip depends on details that could
+          identify a client, skip that clip.
+        - No sensationalism, no comparison with other lawyers, no self-praise ("the best lawyer").
+        - The call to action may only invite people to follow, comment or share, never to hire.
+        - Any legal statement you write (a right, a deadline, a rule, a number) that is not clearly stated in the
+          transcript must end with {ToConfirmMarker}, so a person checks it before publishing.
+        """;
 
     private static string BuildGameplayPrompt(ClaudeOptions _options, int highlightCount) => $"""
         You are a short-form video editor for gaming creators. You receive a timestamped transcript of a raw
@@ -64,6 +83,7 @@ internal static class HighlightPrompts
         - Clips must not overlap and must be at least {_options.MinGapSeconds} seconds apart. Spread them across the
           whole episode instead of taking them all from the same stretch, and cover different topics.
         - Use only timestamps that exist in the transcript, aligned to segment boundaries.
+        - "hook" is the opening sentence of the clip, quoted as spoken (lightly cleaned of filler words).
         - Write title, caption and hashtags in {_options.OutputLanguage}. The title states the hook or the question the
           clip answers, in at most 70 characters, with no clickbait that the clip does not deliver.
         - The caption is 1 to 3 short sentences ending with a call to action (follow, comment, share).
