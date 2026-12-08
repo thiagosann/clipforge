@@ -1,5 +1,26 @@
 # Podcast em cortes, sem crédito de API
 
+## Rodar hoje no PC (6 passos)
+
+1. **Atualizar o código** (PowerShell, na pasta do projeto):
+   ```
+   cd C:\Claude\clipforge; git fetch origin; git checkout podcast-mode; git pull
+   ```
+2. **Conferir as ferramentas:** `claude` deve abrir sem pedir login (feche com `/exit`), e `ffmpeg -version` deve responder.
+   ```
+   claude --version; ffmpeg -version | Select-Object -First 1
+   ```
+3. **Colocar o episódio** em `C:\ClipForge\Inbox` (ex.: `C:\ClipForge\Inbox\episodio.mp4`). Use um nome sem dados do cliente.
+4. **Rodar** (perfil `podcast,cli,oab`, aplicado pelo script):
+   ```
+   .\scripts\podcast.ps1 "C:\ClipForge\Inbox\episodio.mp4"
+   ```
+5. **Pegar o resultado** em `C:\ClipForge\Output\episodio\`: os cortes `01_*.mp4`, `02_*.mp4`..., o `PUBLICAR.md` e o **`APROVACAO.csv`**. Mande o CSV ao aprovador. Ele marca `ok` ou `ajustar` em cada corte (coluna `decisao`). Nada é postado sozinho. Corte com `a_confirmar = sim` tem afirmação jurídica marcada **[A CONFIRMAR]**: confirme a fonte ou reescreva antes de aprovar.
+6. **Se der erro:**
+   - O log diz `NOT the GPU` ou 1 h de áudio leva perto de 1 h: o Whisper caiu na CPU. Aponte `Whisper:CudaLibrariesFolder` para a pasta com `cublas64_13.dll` (veja "Se algo der errado" abaixo).
+   - O `claude` falhou ou pediu login: rode `claude`, faça login, saia com `/exit` e repita o passo 4. Ou use o plano B: `.\scripts\podcast.ps1 "C:\ClipForge\Inbox\episodio.mp4" -Manual`.
+   - Para refazer só a escolha dos cortes: apague `C:\ClipForge\Output\episodio\highlights.json` e repita o passo 4. A transcrição fica em cache.
+
 O Claude Code (seu plano Max, via `claude -p`) escolhe os cortes. O resto é local: transcrição na GPU, render 9:16 com legenda, texto de publicação.
 
 ## Só mandar o vídeo (automático)
@@ -37,7 +58,8 @@ No modo automático o `highlights.json` também é gravado (a resposta do Claude
 | Arquivo | O que é |
 |---|---|
 | `01_*.mp4`, `02_*.mp4`... | Cortes 9:16 com legenda queimada, do mais forte ao mais fraco |
-| `PUBLICAR.md` | Título, legenda e hashtags de cada corte, para colar no Instagram, TikTok e Shorts |
+| `PUBLICAR.md` | Título, frase-gancho, legenda e hashtags de cada corte, para colar no Instagram, TikTok e Shorts |
+| `APROVACAO.csv` | Uma linha por corte (título, início/fim, frase-gancho, legenda) para o aprovador marcar `ok` ou `ajustar`. Abre no Excel |
 | `clips.json`, `transcricao.txt` | Os mesmos dados em JSON e o que o modelo "ouviu" |
 | `transcript.json` | Cache: a 2ª rodada não transcreve de novo |
 
@@ -48,6 +70,10 @@ No modo automático o `highlights.json` também é gravado (a resposta do Claude
 - **`claude` falhou ou pediu login (modo automático):** abra o `claude` uma vez no terminal, faça login e rode de novo; ou use `-Manual`.
 - **"does not contain a JSON object":** o `highlights.json` tem só texto. Salve a resposta completa do Claude.
 - **Nenhum corte depois da validação:** o log lista o motivo de cada corte descartado. Peça ao Claude para respeitar os 45 s de espaço e a duração de 25 a 60 s.
+
+## Regras da OAB
+
+Os scripts ligam o perfil `oab` (`Claude:LegalAdvertisingRules`). Ele faz o Claude seguir o Provimento 205/2021: informar sem prometer resultado, sem preço, sem expor cliente, e chamar só para seguir, comentar ou compartilhar. Afirmação jurídica que não está clara na fala sai marcada `[A CONFIRMAR]`. É um filtro de primeira passada: a aprovação humana continua obrigatória. Para outro tipo de podcast, use `-SemOab`.
 
 ## Com crédito de API
 
