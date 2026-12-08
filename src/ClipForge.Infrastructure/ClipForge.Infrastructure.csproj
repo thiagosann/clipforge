@@ -7,24 +7,24 @@
     <ProjectReference Include="..\ClipForge.Core\ClipForge.Core.csproj" />
   </ItemGroup>
 
-  <!-- Floating versions for scaffolding only. Pin exact versions (or use Central Package Management) before shipping. -->
+  <!-- Exact versions (pinned 08/12/2026). Whisper.net 1.9.1 needs the CUDA 13 DLLs on Windows. -->
   <ItemGroup>
     <!-- Local transcription: CUDA runtime first, CPU as fallback on machines without an NVIDIA GPU. -->
-    <PackageReference Include="Whisper.net" Version="1.*" />
-    <PackageReference Include="Whisper.net.Runtime" Version="1.*" />
-    <PackageReference Include="Whisper.net.Runtime.Cuda" Version="1.*" />
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="Whisper.net.Runtime.Cuda" Version="1.9.1" />
 
     <!-- Process execution for ffmpeg/ffprobe (MIT). Replaces Xabe.FFmpeg, whose wrapper license is non-commercial. -->
-    <PackageReference Include="CliWrap" Version="3.*" />
+    <PackageReference Include="CliWrap" Version="3.10.5" />
 
     <!-- HttpClient + Polly-based retries, circuit breaker and timeouts. -->
-    <PackageReference Include="Microsoft.Extensions.Http" Version="9.*" />
-    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="9.*" />
-    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.*" />
-    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="9.*" />
-    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.*" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.23" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="9.10.0" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.23" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" Version="9.0.23" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="9.0.23" />
 
     <!-- Distribution (next iteration). -->
-    <PackageReference Include="Google.Apis.YouTube.v3" Version="1.*" />
+    <PackageReference Include="Google.Apis.YouTube.v3" Version="1.79.0.4355" />
   </ItemGroup>
 </Project>
