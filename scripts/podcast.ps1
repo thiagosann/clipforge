@@ -14,7 +14,9 @@
 param(
     [Parameter(Mandatory = $true)][string]$Video,
     [string]$OutputFolder = 'C:\ClipForge\Output',
-    [switch]$Manual
+    [switch]$Manual,
+    # Por padrao aplica as regras de publicidade da OAB (Provimento 205/2021) aos titulos e legendas.
+    [switch]$SemOab
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,7 +29,9 @@ $prompt = Join-Path $pasta 'PROMPT-PARA-CLAUDE.md'
 # A GPU de 6 GB e disputada: modelos do Ollama carregados deixam a Whisper sem memoria.
 try { (ollama ps 2>$null | Select-Object -Skip 1) | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ } | ForEach-Object { ollama stop $_ | Out-Null } } catch { }
 
-$env:CLIPFORGE_PROFILE = if ($Manual) { 'podcast,manual' } else { 'podcast,cli' }
+$perfil = if ($Manual) { 'podcast,manual' } else { 'podcast,cli' }
+if (-not $SemOab) { $perfil += ',oab' }
+$env:CLIPFORGE_PROFILE = $perfil
 $env:CLIPFORGE_Pipeline__OutputFolder = $OutputFolder
 Push-Location $root
 try { dotnet run -c Release --project src/ClipForge.Worker -- --once $Video } finally { Pop-Location }
@@ -45,7 +49,8 @@ if ($Manual -and $codigo -eq 0 -and (Test-Path $prompt) -and -not (Test-Path $hi
 }
 elseif ($codigo -eq 0) {
     Write-Host ''
-    Write-Host "Cortes e PUBLICAR.md em: $pasta" -ForegroundColor Green
+    Write-Host "Cortes, PUBLICAR.md e APROVACAO.csv em: $pasta" -ForegroundColor Green
+    Write-Host 'Nada foi postado. Mande o APROVACAO.csv ao aprovador (ok / ajustar por corte) antes de publicar.'
     Start-Process explorer.exe $pasta
 }
 if ($codigo -ne 0 -and -not $Manual) {
