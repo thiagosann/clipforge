@@ -10,8 +10,28 @@ internal static class HighlightPrompts
     public static string BuildSystemPrompt(ClaudeOptions _options, int highlightCount)
     {
         var brief = _options.Profile == ContentProfile.Podcast ? BuildPodcastPrompt(_options, highlightCount) : BuildGameplayPrompt(_options, highlightCount);
+        if (_options.Profile == ContentProfile.Podcast && !string.IsNullOrWhiteSpace(_options.FocusSpeaker))
+            brief += "\n\n" + BuildFocusSpeakerRules(_options);
         return _options.LegalAdvertisingRules ? brief + "\n\n" + LegalAdvertisingRules : brief;
     }
+
+    /// <summary>
+    /// The transcript has no speaker labels, so the model must tell host and guest apart from the conversation itself.
+    /// These rules make it pick the focus speaker's answers, not the host's questions or monologues.
+    /// </summary>
+    internal static string BuildFocusSpeakerRules(ClaudeOptions o) => $"""
+        Whose clips (most important rule): every clip must be about {o.FocusSpeaker.Trim()}.
+        - First identify the speakers from the conversation: the host introduces the episode, asks the questions,
+          moves to the next topic and thanks the guest; the other person answers. Decide which one is
+          {o.FocusSpeaker.Trim()} before choosing anything.
+        - At least {o.FocusSpeakerMinPercent}% of each clip must be {o.FocusSpeaker.Trim()} talking.
+        - The other person may appear only as a short question at the very start (a hook of a few seconds) or a
+          brief reaction. Never choose a stretch where the host explains, gives an opinion or tells a story.
+        - Prefer the answer itself: start at the question only when it is short and makes the answer clearer, and
+          end when {o.FocusSpeaker.Trim()} finishes the idea, before the host's next question.
+        - If you cannot tell who is speaking in a stretch, skip it.
+        - In "reason", state who speaks in the clip and roughly what share of it is {o.FocusSpeaker.Trim()}.
+        """;
 
     /// <summary>Marker the model must put on any legal statement it cannot back with a source. The approver resolves it.</summary>
     public const string ToConfirmMarker = "[A CONFIRMAR]";

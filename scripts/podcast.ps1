@@ -10,10 +10,15 @@
   .\scripts\podcast.ps1 "C:\ClipForge\Inbox\episodio.mp4"
 .EXAMPLE
   .\scripts\podcast.ps1 "C:\ClipForge\Inbox\episodio.mp4" -Manual
+.EXAMPLE
+  .\scripts\podcast.ps1 "https://www.youtube.com/watch?v=XXXXXXXXXXX"
+  Baixa com yt-dlp para o Inbox (nome = id do video, sem dados do cliente) e segue o mesmo fluxo.
+  Use so com videos do canal proprio do escritorio.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Video,
     [string]$OutputFolder = 'C:\ClipForge\Output',
+    [string]$Inbox = 'C:\ClipForge\Inbox',
     [switch]$Manual,
     # Por padrao aplica as regras de publicidade da OAB (Provimento 205/2021) aos titulos e legendas.
     [switch]$SemOab
@@ -21,6 +26,19 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+if ($Video -match '^https?://') {
+    if (-not (Get-Command yt-dlp -ErrorAction SilentlyContinue)) {
+        throw 'yt-dlp nao encontrado. Instale com: winget install yt-dlp.yt-dlp'
+    }
+    New-Item -ItemType Directory -Force -Path $Inbox | Out-Null
+    Write-Host "Baixando $Video ..." -ForegroundColor Cyan
+    # Ate 1080p, mp4; nome pelo id do video. --print after_move:filepath devolve o caminho final.
+    $baixado = yt-dlp --no-playlist -f 'bv*[height<=1080]+ba/b[height<=1080]' --merge-output-format mp4 `
+        -o (Join-Path $Inbox '%(id)s.%(ext)s') --print after_move:filepath --no-simulate --no-progress $Video |
+        Select-Object -Last 1
+    if ($LASTEXITCODE -ne 0 -or -not $baixado -or -not (Test-Path -LiteralPath $baixado)) { throw "yt-dlp falhou ($LASTEXITCODE)." }
+    $Video = $baixado
+}
 $Video = (Resolve-Path -LiteralPath $Video).Path
 $pasta = Join-Path $OutputFolder ([IO.Path]::GetFileNameWithoutExtension($Video))
 $highlights = Join-Path $pasta 'highlights.json'

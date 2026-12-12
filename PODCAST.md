@@ -76,6 +76,21 @@ No modo automático o `highlights.json` também é gravado (a resposta do Claude
 
 Os scripts ligam o perfil `oab` (`Claude:LegalAdvertisingRules`). Ele faz o Claude seguir o Provimento 205/2021: informar sem prometer resultado, sem preço, sem expor cliente, e chamar só para seguir, comentar ou compartilhar. Afirmação jurídica que não está clara na fala sai marcada `[A CONFIRMAR]`. É um filtro de primeira passada: a aprovação humana continua obrigatória. Para outro tipo de podcast, use `-SemOab`.
 
+## Cortes centrados no especialista, não no apresentador
+
+O perfil `oab` diz ao Claude que os cortes são do **advogado que responde às perguntas**, não do entrevistador. Pelo menos 80% de cada corte tem de ser fala dele. A pergunta do apresentador só entra como gancho curto no começo, e trecho em que o apresentador explica ou opina não entra. A transcrição não diz quem fala, então o Claude identifica isso pela conversa e escreve no `reason` (em `clips.json`) quem fala e em que proporção. Confira isso no primeiro episódio.
+
+- Para mudar o alvo, ajuste `Claude:FocusSpeaker` (descreva o papel, nunca o nome do cliente) e `Claude:FocusSpeakerMinPercent`.
+- **Episódio já processado antes desta mudança:** apague `highlights.json` na pasta de saída do episódio, senão os cortes antigos são reaproveitados.
+
+## Episódio por link do YouTube
+
+```
+.\scripts\podcast.ps1 "https://www.youtube.com/watch?v=<id>"
+```
+
+Baixa com `yt-dlp` (instale uma vez com `winget install yt-dlp.yt-dlp`) para `C:\ClipForge\Inbox\<id>.mp4`, até 1080p, e segue o fluxo normal. A saída fica em `C:\ClipForge\Output\<id>\`. Use só com vídeos do canal do próprio escritório.
+
 ## YouTube (rascunho privado)
 
 Depois que o aprovador marcar `ok` no `APROVACAO.csv`, os cortes aprovados podem subir para o YouTube como **vídeos privados**. Nada fica público: você publica pelo YouTube Studio quando quiser. Corte marcado `ajustar`, em branco ou com `[A CONFIRMAR]` não sobe. Rodar de novo não duplica (fica registrado em `YOUTUBE.json`). O título, a legenda e as hashtags usados são os do CSV, então o que o aprovador corrigir lá é o que vai.

@@ -42,6 +42,17 @@ public sealed class ClaudeOptions
     /// </summary>
     public bool LegalAdvertisingRules { get; set; }
 
+    /// <summary>
+    /// Podcast: whose speech the clips are about, in plain words (e.g. "the guest, the specialist who answers the
+    /// questions"). Each clip must be mostly that person talking; the host's question only as a short opening hook.
+    /// Empty = any speaker. Describe the role, never a client's name (this file may end up in a public repository).
+    /// </summary>
+    public string FocusSpeaker { get; set; } = "";
+
+    /// <summary>Minimum share of each clip that must be the focus speaker talking (0-100).</summary>
+    [Range(0, 100)]
+    public int FocusSpeakerMinPercent { get; set; } = 80;
+
     /// <summary>ClaudeCli mode: the executable to run (a name on PATH or a full path).</summary>
     public string CliExecutable { get; set; } = "claude";
 
