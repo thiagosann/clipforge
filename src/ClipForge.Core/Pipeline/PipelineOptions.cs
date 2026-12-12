@@ -12,6 +12,12 @@ public sealed class PipelineOptions
     public VerticalLayout Layout { get; set; } = VerticalLayout.BlurredBackground;
     public bool AutoPublish { get; set; }
 
+    /// <summary>
+    /// SubjectCrop with a fixed camera: horizontal center of the speaker in the frame, 0 (left) to 1 (right).
+    /// Empty = no fixed position; without a detector the clips keep the blurred-background layout.
+    /// </summary>
+    public double? SubjectCenterX { get; set; }
+
     /// <summary>Api: the Claude API picks the clips. Manual: write PROMPT-PARA-CLAUDE.md and read highlights.json (no API credit needed).</summary>
     public AnalysisMode AnalysisMode { get; set; } = AnalysisMode.Api;
 

@@ -16,6 +16,15 @@ public sealed class FfmpegOptions
     public int OutputHeight { get; set; } = 1920;
     public int MaxFrameRate { get; set; } = 60;
 
+    /// <summary>Also write a short, small GIF next to each clip (preview / WhatsApp). A failed GIF never fails the clip.</summary>
+    public bool PreviewGif { get; set; } = true;
+
+    /// <summary>Length of the preview GIF, from the start of the clip (where the hook is).</summary>
+    public double PreviewGifSeconds { get; set; } = 6;
+
+    public int PreviewGifWidth { get; set; } = 360;
+    public int PreviewGifFrameRate { get; set; } = 12;
+
     public string SubtitleFont { get; set; } = "Arial Black";
     public int SubtitleFontSize { get; set; } = 78;
 

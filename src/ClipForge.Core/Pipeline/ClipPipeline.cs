@@ -22,7 +22,8 @@ public sealed class ClipPipeline(
     IVideoRenderer videoRenderer,
     IEnumerable<IVideoPublisher> publishers,
     IOptions<PipelineOptions> options,
-    ILogger<ClipPipeline> logger) : IClipPipeline
+    ILogger<ClipPipeline> logger,
+    ISubjectLocator? subjectLocator = null) : IClipPipeline
 {
     private readonly PipelineOptions _options = options.Value;
 
@@ -74,7 +75,8 @@ public sealed class ClipPipeline(
                     StartTime = highlight.StartTime,
                     EndTime = highlight.EndTime,
                     Subtitles = subtitleBuilder.BuildCues(transcript, highlight.StartTime, highlight.EndTime),
-                    Layout = _options.Layout
+                    Layout = _options.Layout,
+                    SubjectCenterX = await LocateSubjectAsync(sourcePath, highlight, cancellationToken)
                 };
 
                 var result = await videoRenderer.RenderVerticalClipAsync(request, progress: null, cancellationToken);
@@ -147,5 +149,32 @@ public sealed class ClipPipeline(
     private static void TryDelete(string path)
     {
         try { File.Delete(path); } catch (IOException) { /* best effort cleanup */ }
+    }
+
+    /// <summary>Only for SubjectCrop. Any failure means "unknown", and the renderer keeps the safe layout.</summary>
+    private async Task<double?> LocateSubjectAsync(string sourcePath, Highlight highlight, CancellationToken cancellationToken)
+    {
+        if (_options.Layout != VerticalLayout.SubjectCrop) return null;
+        if (subjectLocator is null)
+        {
+            logger.LogWarning("Layout SubjectCrop without a subject locator: clip #{Rank} uses the blurred background", highlight.Rank);
+            return null;
+        }
+
+        try
+        {
+            var x = await subjectLocator.LocateAsync(sourcePath, highlight.StartTime, highlight.EndTime, cancellationToken);
+            if (x is null || !double.IsFinite(x.Value))
+            {
+                logger.LogInformation("No subject found for clip #{Rank}: using the blurred background", highlight.Rank);
+                return null;
+            }
+            return Math.Clamp(x.Value, 0, 1);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Subject locator failed for clip #{Rank}: using the blurred background", highlight.Rank);
+            return null;
+        }
     }
 }

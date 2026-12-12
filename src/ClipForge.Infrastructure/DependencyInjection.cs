@@ -36,6 +36,7 @@ public static class DependencyInjection
         services.AddSingleton<IMediaProbe, FfprobeMediaProbe>();
         services.AddSingleton<IAudioExtractor, FfmpegAudioExtractor>();
         services.AddSingleton<IVideoRenderer, FfmpegVideoRenderer>();
+        services.AddSingleton<ISubjectLocator, FixedSubjectLocator>();
 
         // Transcription (singleton: keeps the model loaded in VRAM)
         services.AddSingleton<ITranscriptionService, WhisperTranscriptionService>();

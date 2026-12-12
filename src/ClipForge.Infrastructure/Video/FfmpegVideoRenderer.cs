@@ -44,7 +44,10 @@ public sealed class FfmpegVideoRenderer(
             if (hasSubtitles)
                 await AssSubtitleWriter.WriteAsync(Path.Combine(scratch, subtitleFile), request.Subtitles, _options, cancellationToken);
 
-            var filterGraph = BuildFilterGraph(request.Layout, media.IsHdr, hasSubtitles ? subtitleFile : null);
+            var layout = request.Layout;
+            if (layout == VerticalLayout.SubjectCrop && request.SubjectCenterX is null)
+                layout = VerticalLayout.BlurredBackground; // unknown position: never crop blindly
+            var filterGraph = BuildFilterGraph(_options, layout, media.IsHdr, hasSubtitles ? subtitleFile : null, request.SubjectCenterX);
 
             var useHardware = _options.PreferHardwareEncoder && !_hardwareEncoderUnavailable;
             var run = await EncodeAsync(request, filterGraph, duration, useHardware, scratch, progress, cancellationToken);
@@ -64,7 +67,9 @@ public sealed class FfmpegVideoRenderer(
             if (!output.Exists || output.Length == 0)
                 throw new PipelineException("ffmpeg reported success but produced no output file.");
 
-            return new RenderResult(output.FullName, duration, output.Length, useHardware ? "h264_nvenc" : "libx264");
+            var gif = _options.PreviewGif ? await TryWritePreviewGifAsync(output.FullName, duration, cancellationToken) : null;
+
+            return new RenderResult(output.FullName, duration, output.Length, useHardware ? "h264_nvenc" : "libx264", gif);
         }
         catch
         {
@@ -109,7 +114,39 @@ public sealed class FfmpegVideoRenderer(
         return runner.RunFfmpegAsync(args, workingDirectory, duration, progress, cancellationToken);
     }
 
-    private string BuildFilterGraph(VerticalLayout layout, bool isHdr, string? subtitleFile)
+    /// <summary>Small looping GIF of the start of the rendered clip (the hook), with its own palette so it stays sharp.</summary>
+    private async Task<string?> TryWritePreviewGifAsync(string clipPath, TimeSpan clipDuration, CancellationToken cancellationToken)
+    {
+        var gifPath = Path.ChangeExtension(clipPath, ".gif");
+        try
+        {
+            var seconds = TimeSpan.FromSeconds(Math.Min(_options.PreviewGifSeconds, clipDuration.TotalSeconds));
+            var run = await runner.RunFfmpegAsync(BuildPreviewGifArgs(_options, clipPath, gifPath, seconds),
+                Path.GetDirectoryName(clipPath)!, seconds, progress: null, cancellationToken);
+            if (run.ExitCode == 0 && File.Exists(gifPath)) return gifPath;
+
+            logger.LogWarning("Preview GIF failed for {Clip}: {Error}", clipPath, FfprobeMediaProbe.LastLines(run.StandardError, 3));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Preview GIF failed for {Clip}", clipPath);
+        }
+        TryDelete(gifPath);
+        return null;
+    }
+
+    internal static IReadOnlyList<string> BuildPreviewGifArgs(FfmpegOptions o, string clipPath, string gifPath, TimeSpan seconds) =>
+    [
+        "-t", Seconds(seconds),
+        "-i", clipPath,
+        "-filter_complex",
+        $"fps={o.PreviewGifFrameRate},scale={o.PreviewGifWidth}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
+        "-loop", "0",
+        "-an",
+        gifPath
+    ];
+
+    internal static string BuildFilterGraph(FfmpegOptions _options, VerticalLayout layout, bool isHdr, string? subtitleFile, double? subjectCenterX = null)
     {
         var w = _options.OutputWidth;
         var h = _options.OutputHeight;
@@ -126,6 +163,10 @@ public sealed class FfmpegVideoRenderer(
         {
             VerticalLayout.CenterCrop =>
                 $"{head},crop='min(iw,ih*9/16)':ih,scale={w}:{h}:flags=lanczos[base]",
+
+            // Crop a 9:16 window whose center is at subjectCenterX of the width, clamped so it never leaves the frame.
+            VerticalLayout.SubjectCrop =>
+                $"{head},crop='min(iw,ih*9/16)':ih:'max(0,min(iw-min(iw,ih*9/16),iw*{(subjectCenterX ?? 0.5).ToString("0.####", CultureInfo.InvariantCulture)}-min(iw,ih*9/16)/2))':0,scale={w}:{h}:flags=lanczos[base]",
 
             VerticalLayout.BlurredBackground =>
                 $"{head},split=2[bgsrc][fgsrc];" +

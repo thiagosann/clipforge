@@ -43,6 +43,15 @@ public interface ISubtitleBuilder
     IReadOnlyList<SubtitleCue> BuildCues(Transcript transcript, TimeSpan clipStart, TimeSpan clipEnd);
 }
 
+/// <summary>
+/// Finds where the person speaking is in the frame, for the <see cref="VerticalLayout.SubjectCrop"/> layout.
+/// Returns the horizontal center (0..1) or null when it cannot tell; null makes the renderer keep the safe layout.
+/// </summary>
+public interface ISubjectLocator
+{
+    Task<double?> LocateAsync(string sourcePath, TimeSpan start, TimeSpan end, CancellationToken cancellationToken);
+}
+
 public sealed record PublishRequest(string VideoPath, Highlight Highlight, DateTimeOffset? ScheduledAt);
 
 public sealed record PublishResult(string Platform, string RemoteId, string? Url);
