@@ -4,6 +4,7 @@ using ClipForge.Core.Models;
 using ClipForge.Core.Pipeline;
 using ClipForge.Infrastructure.Ingestion;
 using ClipForge.Infrastructure.Intelligence;
+using ClipForge.Infrastructure.Publishing;
 using ClipForge.Infrastructure.Transcription;
 using ClipForge.Infrastructure.Video;
 using Microsoft.Extensions.Configuration;
@@ -73,7 +74,11 @@ public static class DependencyInjection
             });
         }
 
-        // Distribution: register one IVideoPublisher per platform here (YouTube first; TikTok after app audit).
+        // Distribution: no IVideoPublisher is registered, so the pipeline never posts by itself. YouTube is a separate,
+        // explicit command (--publish-approved) that sends only clips marked ok in APROVACAO.csv, as private videos.
+        services.AddOptions<YouTubeOptions>().Bind(configuration.GetSection(YouTubeOptions.SectionName));
+        services.AddSingleton<IYouTubeUploader, GoogleYouTubeUploader>();
+        services.AddSingleton<ApprovedClipPublisher>();
 
         return services;
     }

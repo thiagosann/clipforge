@@ -1,6 +1,8 @@
 using ClipForge.Core.Models;
 using ClipForge.Core.Pipeline;
+using ClipForge.Core.Abstractions;
 using ClipForge.Infrastructure;
+using ClipForge.Infrastructure.Publishing;
 using ClipForge.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -24,7 +26,30 @@ foreach (var profile in profiles)
 // which needs a second run after highlights.json is saved). Without it the worker watches the input folder.
 var once = builder.Configuration["once"];
 
+// `--publish-approved <pasta-do-episodio>`: sends to YouTube, as PRIVATE videos, only the clips marked ok in
+// APROVACAO.csv. Needs YouTube:Enabled = true (off by default). Never part of the normal pipeline run.
+var publishFolder = builder.Configuration["publish-approved"];
+
 builder.Services.AddClipForge(builder.Configuration);
+if (publishFolder is not null)
+{
+    using var publishHost = builder.Build();
+    try
+    {
+        var reports = await publishHost.Services.GetRequiredService<ApprovedClipPublisher>()
+            .PublishApprovedAsync(Path.GetFullPath(publishFolder), CancellationToken.None);
+        foreach (var r in reports)
+            Console.WriteLine($"#{r.Rank} {r.FileName}: {r.Outcome}{(r.VideoId is null ? "" : $" https://youtu.be/{r.VideoId}")}{(r.Detail is null ? "" : " - " + r.Detail)}");
+        Console.WriteLine("Os vídeos enviados estão PRIVADOS. Publique pelo YouTube Studio quando quiser.");
+        return reports.Any(r => r.Outcome == UploadOutcome.Failed) ? 1 : 0;
+    }
+    catch (PipelineException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 2;
+    }
+}
+
 if (once is null)
 {
     builder.Services.AddWindowsService(o => o.ServiceName = "ClipForge");

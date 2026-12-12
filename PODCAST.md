@@ -59,6 +59,7 @@ No modo automático o `highlights.json` também é gravado (a resposta do Claude
 |---|---|
 | `01_*.mp4`, `02_*.mp4`... | Cortes 9:16 com legenda queimada, do mais forte ao mais fraco |
 | `PUBLICAR.md` | Título, frase-gancho, legenda e hashtags de cada corte, para colar no Instagram, TikTok e Shorts |
+| `01_*.gif`, `02_*.gif`... | Prévia curta (6 s, leve) de cada corte, para mandar no WhatsApp ao aprovador |
 | `APROVACAO.csv` | Uma linha por corte (título, início/fim, frase-gancho, legenda) para o aprovador marcar `ok` ou `ajustar`. Abre no Excel |
 | `clips.json`, `transcricao.txt` | Os mesmos dados em JSON e o que o modelo "ouviu" |
 | `transcript.json` | Cache: a 2ª rodada não transcreve de novo |
@@ -74,6 +75,29 @@ No modo automático o `highlights.json` também é gravado (a resposta do Claude
 ## Regras da OAB
 
 Os scripts ligam o perfil `oab` (`Claude:LegalAdvertisingRules`). Ele faz o Claude seguir o Provimento 205/2021: informar sem prometer resultado, sem preço, sem expor cliente, e chamar só para seguir, comentar ou compartilhar. Afirmação jurídica que não está clara na fala sai marcada `[A CONFIRMAR]`. É um filtro de primeira passada: a aprovação humana continua obrigatória. Para outro tipo de podcast, use `-SemOab`.
+
+## YouTube (rascunho privado)
+
+Depois que o aprovador marcar `ok` no `APROVACAO.csv`, os cortes aprovados podem subir para o YouTube como **vídeos privados**. Nada fica público: você publica pelo YouTube Studio quando quiser. Corte marcado `ajustar`, em branco ou com `[A CONFIRMAR]` não sobe. Rodar de novo não duplica (fica registrado em `YOUTUBE.json`). O título, a legenda e as hashtags usados são os do CSV, então o que o aprovador corrigir lá é o que vai.
+
+**Configurar uma vez** (nada disso vai para o git):
+1. No Google Cloud Console, ative a "YouTube Data API v3" e crie um cliente OAuth do tipo **App para computador**. Baixe o JSON e salve como `%APPDATA%\ClipForge\youtube-client-secret.json`.
+2. Ligue o envio em `%APPDATA%\ClipForge\settings.json` (fica desligado por padrão):
+   ```
+   { "YouTube": { "Enabled": true } }
+   ```
+
+**Enviar os aprovados de um episódio:**
+```
+.\scripts\youtube-privado.ps1 "C:\ClipForge\Output\episodio"
+```
+Na primeira vez abre o navegador para você entrar na conta do canal. Depois o token fica em `%APPDATA%\ClipForge\youtube-token`.
+
+Limites do YouTube: a cota diária padrão da API permite em torno de 6 envios por dia. Projetos do Google Cloud ainda não verificados podem ter os vídeos travados como privados, o que aqui não muda nada, porque já sobem privados.
+
+## Enquadramento no rosto (câmera fixa)
+
+Com `Pipeline:Layout = SubjectCrop`, o corte 9:16 fica centrado em quem fala, em vez do vídeo inteiro numa faixa no meio. Por enquanto a posição é fixa: `Pipeline:SubjectCenterX` vai de 0 (borda esquerda) a 1 (borda direita), por exemplo `0.35` se o apresentador fica um pouco à esquerda. Sem esse valor, o corte volta sozinho ao fundo desfocado. A detecção automática de rosto ainda não existe, porque precisa de um pacote de visão computacional novo.
 
 ## Com crédito de API
 
