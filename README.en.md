@@ -28,7 +28,7 @@ ClipForge.sln
 ## Requirements
 
 - .NET 9 SDK
-- FFmpeg and FFprobe on the PATH (or set `Ffmpeg:BinariesFolder`). For HDR footage from PS5, use a build with `libzimg` (for example the "full" build from gyan.dev).
+- FFmpeg and FFprobe on the PATH, installed with WinGet (`winget install Gyan.FFmpeg`, found automatically), or `Ffmpeg:BinariesFolder` in `%APPDATA%\ClipForge\settings.json`. For HDR footage from PS5, use a build with `libzimg` (for example the "full" build from gyan.dev).
 - NVIDIA driver and CUDA 12 runtime for GPU transcription and NVENC encoding (optional: CPU works, slower).
 - A Whisper ggml model, for example `ggml-large-v3-turbo.bin`, placed in `models/`.
 

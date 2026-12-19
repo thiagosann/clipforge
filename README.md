@@ -25,7 +25,7 @@ Próximo projeto a entrar: `ClipForge.Desktop` (Avalonia ou WPF) referenciando C
 ## Pré-requisitos
 
 - .NET 9 SDK
-- FFmpeg no PATH (ou `Ffmpeg:BinariesFolder`). Para HDR do PS5, um build com `libzimg` (ex.: builds "full" do gyan.dev).
+- FFmpeg no PATH, ou instalado pelo WinGet (`winget install Gyan.FFmpeg`, encontrado sozinho), ou `Ffmpeg:BinariesFolder` em `%APPDATA%\ClipForge\settings.json`. Para HDR do PS5, um build com `libzimg` (ex.: builds "full" do gyan.dev).
 - Driver NVIDIA + CUDA 12 runtime para Whisper na GPU e NVENC.
 - Modelo Whisper ggml, ex. `ggml-large-v3-turbo.bin`, em `models/`.
 

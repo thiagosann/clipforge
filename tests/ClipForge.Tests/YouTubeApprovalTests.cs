@@ -123,6 +123,19 @@ public class YouTubeApprovalTests : IDisposable
     }
 
     [Fact]
+    public async Task Dry_run_lists_what_would_go_and_sends_nothing_even_when_disabled()
+    {
+        WriteSheet((Clip(1, "Um", "L."), "ok"), (Clip(2, "Dois", "L."), "ajustar"));
+        var uploader = new FakeUploader();
+
+        var reports = await Sut(uploader, enabled: false).PublishApprovedAsync(_dir, CancellationToken.None, dryRun: true);
+
+        Assert.Empty(uploader.Calls);
+        Assert.Equal([UploadOutcome.WouldUpload, UploadOutcome.NotApproved], reports.Select(r => r.Outcome));
+        Assert.False(File.Exists(Path.Combine(_dir, ApprovedClipPublisher.LogFileName)));
+    }
+
+    [Fact]
     public void The_uploader_can_only_send_private_videos()
     {
         Assert.Equal("private", GoogleYouTubeUploader.Privacy);

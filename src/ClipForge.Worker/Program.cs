@@ -37,10 +37,12 @@ if (publishFolder is not null)
     try
     {
         var reports = await publishHost.Services.GetRequiredService<ApprovedClipPublisher>()
-            .PublishApprovedAsync(Path.GetFullPath(publishFolder), CancellationToken.None);
+            .PublishApprovedAsync(Path.GetFullPath(publishFolder), CancellationToken.None, dryRun: builder.Configuration.GetValue<bool>("dry-run"));
         foreach (var r in reports)
             Console.WriteLine($"#{r.Rank} {r.FileName}: {r.Outcome}{(r.VideoId is null ? "" : $" https://youtu.be/{r.VideoId}")}{(r.Detail is null ? "" : " - " + r.Detail)}");
-        Console.WriteLine("Os vídeos enviados estão PRIVADOS. Publique pelo YouTube Studio quando quiser.");
+        Console.WriteLine(builder.Configuration.GetValue<bool>("dry-run")
+            ? "Simulação: nada foi enviado."
+            : "Os vídeos enviados estão PRIVADOS. Publique pelo YouTube Studio quando quiser.");
         return reports.Any(r => r.Outcome == UploadOutcome.Failed) ? 1 : 0;
     }
     catch (PipelineException ex)

@@ -4,7 +4,10 @@ public sealed class FfmpegOptions
 {
     public const string SectionName = "Ffmpeg";
 
-    /// <summary>Folder containing ffmpeg(.exe) and ffprobe(.exe). Empty = resolve from PATH.</summary>
+    /// <summary>
+    /// Folder containing ffmpeg(.exe) and ffprobe(.exe); %VARIABLES% are expanded. Empty = PATH, then the WinGet
+    /// Gyan.FFmpeg package. Put a machine-specific folder in %APPDATA%\ClipForge\settings.json, never in the repository.
+    /// </summary>
     public string BinariesFolder { get; set; } = "";
 
     public string WorkFolder { get; set; } = Path.Combine(Path.GetTempPath(), "ClipForge");
@@ -31,9 +34,7 @@ public sealed class FfmpegOptions
     public string FfmpegPath => Resolve("ffmpeg");
     public string FfprobePath => Resolve("ffprobe");
 
-    private string Resolve(string tool)
-    {
-        var exe = OperatingSystem.IsWindows() ? tool + ".exe" : tool;
-        return string.IsNullOrWhiteSpace(BinariesFolder) ? exe : Path.Combine(BinariesFolder, exe);
-    }
+    private string Resolve(string tool) =>
+        FfmpegLocator.Resolve(tool, BinariesFolder, OperatingSystem.IsWindows(),
+            Environment.GetEnvironmentVariable("PATH"), FfmpegLocator.DefaultWingetPackagesFolder());
 }

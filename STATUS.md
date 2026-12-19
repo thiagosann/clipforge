@@ -1,11 +1,12 @@
 ---
 projeto: CLIPFORGE
 tipo: status
-atualizado: 2026-12-12
+atualizado: 2026-12-19
 ---
 # Status: ClipForge (modo podcast rodou no episódio real; GIF, enquadramento e YouTube privado prontos para testar no PC)
 
 - Repositório público `thiagosann/clipforge` (main em `8644202`, MIT). Branch `podcast-mode` no GitHub, sem PR nem merge.
+- **19/12:** caminho do ffmpeg com o nome de usuário do Windows removido do `appsettings.json`. O ffmpeg agora é procurado no PATH e depois no pacote WinGet Gyan.FFmpeg; `Ffmpeg:BinariesFolder` aceita `%VARIAVEIS%`. Ainda aparece no histórico do git (limpar exigiria reescrever o histórico, não feito). Simulação do envio ao YouTube (`youtube-privado.ps1 -Simular`). 68 testes ok.
 - **12/12, ajuste prioritário:** os cortes pegavam a fala do apresentador. O prompt agora centra cada corte no especialista que responde (`Claude:FocusSpeaker`, pelo menos 80% de fala dele, a pergunta do host só como gancho). O perfil `oab` define o alvo como o advogado. Ainda **sem diarização**: quem fala é inferido pelo Claude a partir da conversa. Diarização local (sherpa-onnx ou pyannote) seria um pacote ou ferramenta nova. `podcast.ps1` aceita link do YouTube (yt-dlp). Não foi testado com o episódio real (precisa do PC: Whisper na GPU e `claude -p` logado).
 - **12/12 (noite):** GIF de prévia por corte (`Ffmpeg:PreviewGif`). Layout `SubjectCrop` (9:16 centrado no falante) com posição fixa em `Pipeline:SubjectCenterX`; sem posição, volta ao fundo desfocado. Envio ao YouTube só de cortes `ok` no `APROVACAO.csv`, sempre como vídeo privado, desligado por padrão (`YouTube:Enabled`), por comando à parte (`scripts/youtube-privado.ps1`), sem chave no repositório. 62 testes ok, incluindo render real com ffmpeg 6.1 (Linux). **Não testado no PC:** NVENC, o GIF no Windows e o login do YouTube.
 - **08/12, no PC:** episódio real de cerca de 50 min, 7 cortes, GPU, `claude -p` (relato da sessão master).
@@ -18,4 +19,4 @@ atualizado: 2026-12-12
 - **API:** a chave do user-secrets (de 20/10) dá 401. Só é necessária no modo API.
 - **Falta:** testar no PC o GIF, o `SubjectCrop` com um `SubjectCenterX` real e o envio privado ao YouTube (precisa do cliente OAuth); detecção automática de rosto (pacote novo, precisa de autorização, por exemplo OpenCvSharp4 ou FaceONNX); GIF para o LinkedIn.
 - **Nada é postado sozinho:** `Pipeline:AutoPublish` é `false` e nenhum `IVideoPublisher` é registrado. O YouTube só recebe por comando explícito, só aprovados e só como privados.
-- **Atenção (repositório público):** o `appsettings.json` do main tem desde o primeiro commit um caminho com o nome de usuário do Windows (`C:\Users\...\WinGet\...ffmpeg`). Não é dado de cliente nem chave, mas dá para trocar por `%APPDATA%\ClipForge\settings.json`.
+- **Atenção (repositório público):** o `main` e o histórico ainda têm o caminho com o nome de usuário do Windows (corrigido só na `podcast-mode`).

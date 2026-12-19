@@ -102,6 +102,11 @@ Depois que o aprovador marcar `ok` no `APROVACAO.csv`, os cortes aprovados podem
    { "YouTube": { "Enabled": true } }
    ```
 
+**Simular antes** (lista o que subiria; funciona com o envio desligado e nada sai da máquina):
+```
+.\scripts\youtube-privado.ps1 "C:\ClipForge\Output\episodio" -Simular
+```
+
 **Enviar os aprovados de um episódio:**
 ```
 .\scripts\youtube-privado.ps1 "C:\ClipForge\Output\episodio"

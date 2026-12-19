@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace ClipForge.Infrastructure.Publishing;
 
-public enum UploadOutcome { Uploaded, AlreadyUploaded, NotApproved, PendingClaim, FileMissing, Failed }
+public enum UploadOutcome { WouldUpload, Uploaded, AlreadyUploaded, NotApproved, PendingClaim, FileMissing, Failed }
 
 public sealed record UploadReport(int Rank, string FileName, UploadOutcome Outcome, string? VideoId = null, string? Detail = null);
 
@@ -21,9 +21,10 @@ public sealed class ApprovedClipPublisher(IYouTubeUploader uploader, IOptions<Yo
     public const string LogFileName = "YOUTUBE.json";
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
-    public async Task<IReadOnlyList<UploadReport>> PublishApprovedAsync(string episodeFolder, CancellationToken cancellationToken)
+    /// <param name="dryRun">Only report what would be sent (works with YouTube:Enabled = false; nothing leaves the machine).</param>
+    public async Task<IReadOnlyList<UploadReport>> PublishApprovedAsync(string episodeFolder, CancellationToken cancellationToken, bool dryRun = false)
     {
-        if (!options.Value.Enabled)
+        if (!dryRun && !options.Value.Enabled)
             throw new PipelineException("Envio ao YouTube desligado (YouTube:Enabled = false). Nada foi enviado.");
 
         var sheetPath = Path.Combine(episodeFolder, ClipManifest.ApprovalFileName);
@@ -38,7 +39,7 @@ public sealed class ApprovedClipPublisher(IYouTubeUploader uploader, IOptions<Yo
         var reports = new List<UploadReport>();
         foreach (var row in ApprovalSheet.Read(sheetPath).OrderBy(r => r.Rank))
         {
-            var report = await PublishOneAsync(episodeFolder, row, log, cancellationToken);
+            var report = await PublishOneAsync(episodeFolder, row, log, dryRun, cancellationToken);
             reports.Add(report);
             if (report.Outcome == UploadOutcome.Uploaded)
             {
@@ -50,7 +51,7 @@ public sealed class ApprovedClipPublisher(IYouTubeUploader uploader, IOptions<Yo
         return reports;
     }
 
-    private async Task<UploadReport> PublishOneAsync(string folder, ApprovalRow row, List<UploadLogEntry> log, CancellationToken cancellationToken)
+    private async Task<UploadReport> PublishOneAsync(string folder, ApprovalRow row, List<UploadLogEntry> log, bool dryRun, CancellationToken cancellationToken)
     {
         if (!row.IsApproved)
             return new UploadReport(row.Rank, row.FileName, UploadOutcome.NotApproved);
@@ -63,6 +64,9 @@ public sealed class ApprovedClipPublisher(IYouTubeUploader uploader, IOptions<Yo
         var path = Path.Combine(folder, Path.GetFileName(row.FileName));
         if (!File.Exists(path))
             return new UploadReport(row.Rank, row.FileName, UploadOutcome.FileMissing);
+
+        if (dryRun)
+            return new UploadReport(row.Rank, row.FileName, UploadOutcome.WouldUpload, Detail: BuildTitle(row));
 
         try
         {
